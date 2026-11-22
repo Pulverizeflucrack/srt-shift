@@ -19,3 +19,16 @@ class SrtError(Exception):
     """Raised for malformed SRT input or bad CLI values."""
 
 
+def parse_offset(text: str) -> int:
+    """Turn an offset like '-1.25s' or '+300ms' into milliseconds."""
+    raw = text.strip()
+    m = OFFSET_RE.match(raw)
+    if not m:
+        raise ValueError(f"invalid offset: {text!r}")
+    sign, number, unit = m.groups()
+    multiplier = UNIT_MS[unit or "ms"]
+    value = float(number) * multiplier
+    ms = int(round(value))
+    return -ms if sign == "-" else ms
+
+
