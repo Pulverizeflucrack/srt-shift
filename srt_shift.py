@@ -32,3 +32,14 @@ def parse_offset(text: str) -> int:
     return -ms if sign == "-" else ms
 
 
+def parse_timestamp(text: str) -> int:
+    """Parse HH:MM:SS,mmm into total milliseconds."""
+    m = TS_RE.match(text.strip())
+    if not m:
+        raise ValueError(f"invalid timestamp: {text!r}")
+    hours, minutes, seconds, millis = (int(g) for g in m.groups())
+    if minutes >= 60 or seconds >= 60:
+        raise ValueError(f"timestamp out of range: {text!r}")
+    return ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
+
+
