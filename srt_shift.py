@@ -43,3 +43,16 @@ def parse_timestamp(text: str) -> int:
     return ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis
 
 
+def format_timestamp(ms: int) -> str:
+    """Format milliseconds as HH:MM:SS,mmm. Hours aren't capped."""
+    if ms < 0:
+        raise ValueError(f"can't format negative timestamp: {ms}")
+    millis = ms % 1000
+    total_seconds = ms // 1000
+    seconds = total_seconds % 60
+    total_minutes = total_seconds // 60
+    minutes = total_minutes % 60
+    hours = total_minutes // 60
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d},{millis:03d}"
+
+
