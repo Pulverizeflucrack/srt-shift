@@ -56,3 +56,37 @@ def format_timestamp(ms: int) -> str:
     return f"{hours:02d}:{minutes:02d}:{seconds:02d},{millis:03d}"
 
 
+def read_srt(text: str) -> list:
+    """Parse SRT text into cues: dicts with start, end, settings and lines."""
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    blocks = [b for b in re.split(r"\n\s*\n", text.strip("\n")) if b.strip()]
+    cues: list[dict] = []
+    for block in blocks:
+        lines = block.split("\n")
+        if len(lines) < 2:
+            raise SrtError("cue block is missing its timing line")
+        index_line, timing = lines[0], lines[1]
+        if not index_line.strip().isdigit():
+            raise SrtError(f"expected a cue index, got {index_line!r}")
+        m = TIMING_RE.match(timing.strip())
+        if not m:
+            raise SrtError(f"malformed timing line: {timing!r}")
+        start_s, end_s, settings = m.groups()
+        try:
+            start = parse_timestamp(start_s)
+            end = parse_timestamp(end_s)
+        except ValueError as exc:
+            raise SrtError(f"malformed timing line: {timing!r} ({exc})") from exc
+        if end < start:
+            raise SrtError(f"cue ends before it starts: {timing!r}")
+        cues.append({
+            "start": start,
+            "end": end,
+            "settings": settings,
+            "lines": lines[2:],
+        })
+    return cues
+
+
