@@ -90,3 +90,22 @@ def read_srt(text: str) -> list:
     return cues
 
 
+def shift_cues(cues: list, delta_ms: int) -> list:
+    """Shift cue times by delta_ms, clamping at zero and dropping dead cues."""
+    shifted: list[dict] = []
+    for cue in cues:
+        start = cue["start"] + delta_ms
+        end = cue["end"] + delta_ms
+        if end <= 0:
+            continue
+        if start < 0:
+            start = 0
+        shifted.append({
+            "start": start,
+            "end": end,
+            "settings": cue["settings"],
+            "lines": list(cue["lines"]),
+        })
+    return shifted
+
+
