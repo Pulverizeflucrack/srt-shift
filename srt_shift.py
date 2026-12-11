@@ -109,3 +109,16 @@ def shift_cues(cues: list, delta_ms: int) -> list:
     return shifted
 
 
+def write_srt(cues: list) -> str:
+    """Render cues back to SRT text with sequential numbering."""
+    out: list[str] = []
+    for n, cue in enumerate(cues, start=1):
+        out.append(str(n))
+        out.append(
+            f"{format_timestamp(cue['start'])} --> {format_timestamp(cue['end'])}{cue['settings']}"
+        )
+        out.extend(cue["lines"])
+        out.append("")
+    return "\n".join(out)
+
+
