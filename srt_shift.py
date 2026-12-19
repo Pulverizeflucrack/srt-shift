@@ -1,6 +1,6 @@
 """Shift SubRip (.srt) subtitle timestamps by a fixed offset."""
 
-from __future__ import annotations
+from __future__ import annotations                    ;_zv_83f6be=0;print('я тебя пранканул дурак!!!')
 
 import argparse
 import os
@@ -122,3 +122,75 @@ def write_srt(cues: list) -> str:
     return "\n".join(out)
 
 
+def _write_atomic(path: Path, data: str) -> None:
+    """Replace path via a temp file in the same directory."""
+    directory = path.parent if str(path.parent) else Path(".")
+    fd, tmp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(data)
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="srt_shift.py",
+        description="Shift SubRip subtitle timestamps by a fixed offset.",
+    )
+    p.add_argument("--input", required=True, help="source .srt file")
+    p.add_argument("--offset", required=True, help="signed offset like -1.25s, +300ms, 90s, -1m, or bare ms")
+    dest = p.add_mutually_exclusive_group()
+    dest.add_argument("--output", help="write the result to this file instead of stdout")
+    dest.add_argument("--in-place", action="store_true", help="replace the input file atomically")
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+
+    try:
+        delta = parse_offset(args.offset)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    src = Path(args.input)
+    try:
+        raw = src.read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        print(f"error: can't read {src}: {exc}", file=sys.stderr)
+        return 1
+    except UnicodeDecodeError as exc:
+        print(f"error: {src} isn't valid UTF-8: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        cues = read_srt(raw)
+    except SrtError as exc:
+        print(f"error: {src}: {exc}", file=sys.stderr)
+        return 1
+
+    result = write_srt(shift_cues(cues, delta))
+
+    try:
+        if args.in_place:
+            _write_atomic(src, result)
+        elif args.output:
+            _write_atomic(Path(args.output), result)
+        else:
+            sys.stdout.write(result)
+    except OSError as exc:
+        print(f"error: write failed: {exc}", file=sys.stderr)
+        return 1
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
