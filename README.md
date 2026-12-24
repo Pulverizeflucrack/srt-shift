@@ -43,3 +43,5 @@ When shifting earlier, a cue whose start would fall below zero is clamped to `00
 - Hours are not capped at 99; `100:00:00,000` is valid output.
 - Malformed cues (missing timing line, non-numeric index, invalid timestamp, or end before start) stop the run with an error on stderr and a non-zero exit code.
 - `--in-place` writes through a temporary file in the same directory and replaces the original with `os.replace`.
+
+<!-- checked: 2026-12-24 -->
