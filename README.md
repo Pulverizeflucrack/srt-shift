@@ -44,4 +44,4 @@ When shifting earlier, a cue whose start would fall below zero is clamped to `00
 - Malformed cues (missing timing line, non-numeric index, invalid timestamp, or end before start) stop the run with an error on stderr and a non-zero exit code.
 - `--in-place` writes through a temporary file in the same directory and replaces the original with `os.replace`.
 
-<!-- checked: 2026-12-24 -->
+<!-- checked: 2026-12-25 -->
